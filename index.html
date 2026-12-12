@@ -19,10 +19,23 @@ dialog p{font:20px/1.65 Georgia,"Songti SC",SimSun,serif;margin:0 auto 24px;text
 .answers button:first-child{background:#806147;color:white;border-color:#806147}
 .answers button:focus-visible{outline:2px solid #927547;outline-offset:3px}
 @media(max-width:540px){header{padding-top:5px}#scene{width:109%;max-width:520px}}
+#treeStar{left:50%;top:7.5%;width:max(44px,8%);height:max(44px,8%);border-radius:50%}
+#treeStar:disabled{pointer-events:none}
+#treeStar:enabled::before{content:"";position:absolute;inset:7%;border-radius:50%;background:radial-gradient(ellipse,#fff4b78c,transparent 72%);animation:star-breath 2.8s ease-in-out infinite}
+@keyframes star-breath{50%{opacity:.25;transform:scale(.76)}}
+#skyNotes{position:fixed;inset:0;z-index:3;display:grid;gap:4px;padding:8px;pointer-events:none;overflow:hidden}
+.note-slot{display:grid;place-items:center;min-width:0;min-height:0}
+.sky-note{margin:0;max-width:100%;padding:8px 11px;border:1px solid #fff9efb3;border-radius:10px;
+ background:var(--paper);color:#594a40;box-shadow:0 3px 14px #69563f16;
+ font:clamp(14px,1.25vw,20px)/1.5 Georgia,"Songti SC",SimSun,serif;text-align:center;text-wrap:balance;
+ transform:rotate(var(--tilt));animation:note-arrive 1.7s ease-out both}
+@keyframes note-arrive{from{opacity:0;transform:translateY(16px) rotate(0) scale(.92)}to{opacity:1;transform:translateY(0) rotate(var(--tilt)) scale(1)}}
+@media(prefers-reduced-motion:reduce){.sky-note,#treeStar:enabled::before{animation:none}}
 </style>
 <main><header><h1>Merry Christmas</h1></header>
-<div id="scene"><canvas id="art" role="img" aria-label="银灰色圣诞树缀着橘子、冰蓝星星和五份小礼物。树下，穿着绒衣的小白鼠依偎着比它高半个头的小灰鼠。"></canvas><div id="gifts"></div></div>
+<div id="scene"><canvas id="art" role="img" aria-label="银灰色圣诞树缀着橘子、冰蓝星星和五份小礼物。树下，穿着绒衣的小白鼠依偎着比它高半个头的小灰鼠。"></canvas><div id="gifts"><button type="button" class="gift" id="treeStar" disabled aria-label="点亮树顶星星"></button></div></div>
 </main>
+<div id="skyNotes" aria-hidden="true"></div>
 <dialog id="letter" aria-labelledby="note"><p id="note"></p><div class="answers"><button id="closeLetter" autofocus>遵命！</button><button id="again">不听不听</button></div></dialog>
 <script>
 'use strict';
@@ -163,7 +176,64 @@ function drawBase(){
 const dialog=document.querySelector('dialog'),bursts=[];let last=0,time=0,frame=0;
 const motion=matchMedia('(prefers-reduced-motion: reduce)');
 function burst(x,y){if(motion.matches)return;for(let i=0;i<18;i++){let a=i*TAU/18,v=10+rand()*24;bursts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:1})}bursts.splice(0,Math.max(0,bursts.length-90))}
-gifts.forEach(([x,y,col,msg],i)=>{let b=document.createElement('button');b.className='gift';b.style.left=x/W*100+'%';b.style.top=(y-4)/H*100+'%';b.setAttribute('aria-label','拆开第 '+(i+1)+' 个礼盒');b.setAttribute('aria-haspopup','dialog');b.onclick=()=>{document.querySelector('#note').textContent=msg;openLetter()};document.querySelector('#gifts').append(b);});
+const openedGifts=new Set();
+const treeStar=document.querySelector('#treeStar');
+const skyNotes=document.querySelector('#skyNotes');
+const papers=['#fff4e5ee','#e5eff4ee','#f8e5dcee','#edf0e9ee','#fbefdfee'];
+let showerStarted=false, noteTimer=0, nextMessage=0, cells=[], queue=[];
+
+function mix(items){
+ for(let i=items.length-1;i>0;i--){
+  const j=Math.floor(Math.random()*(i+1));
+  [items[i],items[j]]=[items[j],items[i]];
+ }
+ return items;
+}
+
+function layoutNotes(){
+ const columns=Math.max(1,Math.min(9,Math.floor(skyNotes.clientWidth/155)));
+ const rows=Math.max(1,Math.min(10,Math.floor(skyNotes.clientHeight/98)));
+ if(cells.length && skyNotes.style.gridTemplateColumns==='repeat('+columns+', minmax(0px, 1fr))' && cells.length===rows*columns)return;
+ skyNotes.style.gridTemplateColumns='repeat('+columns+', minmax(0px, 1fr))';
+ skyNotes.style.gridTemplateRows='repeat('+rows+', minmax(0px, 1fr))';
+ while(cells.length>columns*rows)cells.pop().remove();
+ while(cells.length<columns*rows){
+  const slot=document.createElement('div');
+  slot.className='note-slot';
+  skyNotes.append(slot);
+  cells.push(slot);
+ }
+ queue=mix(cells.filter(slot=>!slot.firstChild));
+}
+
+function showNextNote(){
+ if(!queue.length)queue=mix([...cells]);
+ const slot=queue.pop();
+ const note=document.createElement('p');
+ note.className='sky-note';
+ note.textContent=gifts[nextMessage][3];
+ note.style.setProperty('--paper',papers[nextMessage%papers.length]);
+ note.style.setProperty('--tilt',(Math.random()*5-2.5).toFixed(1)+'deg');
+ slot.replaceChildren(note);
+ nextMessage=(nextMessage+1)%gifts.length;
+}
+
+function scheduleNotes(){
+ clearInterval(noteTimer);
+ if(showerStarted && !document.hidden)noteTimer=setInterval(showNextNote,1050);
+}
+
+treeStar.onclick=()=>{
+ if(openedGifts.size!==gifts.length || showerStarted)return;
+ showerStarted=true;
+ treeStar.disabled=true;
+ layoutNotes();
+ showNextNote();
+ new ResizeObserver(layoutNotes).observe(skyNotes);
+ scheduleNotes();
+};
+document.addEventListener('visibilitychange',scheduleNotes);
+gifts.forEach(([x,y,col,msg],i)=>{let b=document.createElement('button');b.className='gift';b.style.left=x/W*100+'%';b.style.top=(y-4)/H*100+'%';b.setAttribute('aria-label','拆开第 '+(i+1)+' 个礼盒');b.setAttribute('aria-haspopup','dialog');b.onclick=()=>{openedGifts.add(i);treeStar.disabled=showerStarted || openedGifts.size<gifts.length;document.querySelector('#note').textContent=msg;openLetter()};document.querySelector('#gifts').append(b);});
 function openLetter(){
  dialog.showModal();
  if(!motion.matches)dialog.animate([{opacity:.2,transform:'translateY(12px) scale(.94)'},{opacity:1,transform:'none'}],{duration:240,easing:'ease-out'});
