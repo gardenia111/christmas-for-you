@@ -37,11 +37,11 @@ function grad(x,y,r,stops){let g=c.createRadialGradient(x,y,0,x,y,r);stops.forEa
 function ball(x,y,rx,ry,a,b){oval(x,y,rx,ry,grad(x-rx*.35,y-ry*.5,Math.max(rx,ry)*1.7,[[0,a],[1,b]]))}
 function star(x,y,r,a,b){c.save();c.translate(x,y);for(let i=0;i<10;i++){let p=i*Math.PI/5-Math.PI/2,q=p+Math.PI/5;let r1=i%2?r*.45:r,r2=i%2?r:r*.45;path('M0 0L'+Math.cos(p)*r1+' '+Math.sin(p)*r1+'L'+Math.cos(q)*r2+' '+Math.sin(q)*r2+'Z',i%2?a:b)}c.restore()}
 const lights=[],gifts=[
- [295,142,'#b7c8d4','有没有好好喝水！'],
+ [295,142,'#b7c8d4','记得好好喝水！'],
  [395,208,'#e5b99a','不准吃凉掉的剩饭哦'],
  [242,266,'#cfb5ad','命令你想我一下下'],
- [450,318,'#abc3d1','我爱你我爱你我爱你'],
- [167,388,'#e7ba93','出门记得穿厚点，带上帽子和手套']];
+ [450,318,'#abc3d1','记得想我'],
+ [167,388,'#e7ba93','记得出门记得穿厚点，带上帽子和手套']];
 function parcel(x,y,s,col,tilt=0){c.save();c.translate(x,y);c.rotate(tilt);c.scale(s,s);path('M-15 -8L10 -10L16 -6L16 10L-10 13L-15 9Z',col,'#655b5888',.7);path('M-15 -8L-10 -4L-10 13L-15 9Z','#48414c36');path('M-16 -10L9 -13L17 -9L-10 -6Z','#f1dec7');path('M-16 -10L-10 -6L17 -9L17 -5L-10 -2L-16 -6Z',col);for(let i=0;i<180;i++){let u=rand()*24-9,v=rand()*11-2;oval(u,v-u*.09,.37,.42,rand()<.55?'#fff8db80':'#7c706734')}path('M-1 -7L3 -8L3 11L-1 12Z','#fff0cf');path('M0 -9C-16 -10 -14 -26 -6 -20Q0 -16 0 -9ZM1 -10Q8 -26 13 -19Q16 -13 1 -10Z',null,'#fff0cc',2.3);oval(0,-10,2.6,2.4,'#f9deb5');c.restore()}
 function orange(x,y,r,slice){c.save();c.translate(x,y);line(0,-r-8,0,-r,'#dfcfb1',.9);ball(0,0,r,r*.93,'#ffe0a9','#d78955');if(!slice){for(let i=0;i<140;i++){let a=rand()*TAU,d=Math.sqrt(rand());oval(Math.cos(a)*d*r,Math.sin(a)*d*r*.9,.4,.43,rand()<.6?'#fff2b990':'#ad773f66')}path('M0 '+(-r+1)+'q-9 -11 -13 -5q4 7 13 5Z','#97a07a');}if(slice){oval(0,0,r*.84,r*.78,'#fff0c9');for(let i=0;i<8;i++){c.beginPath();c.moveTo(0,0);c.arc(0,0,r*.71,i*TAU/8+.07,(i+1)*TAU/8-.07);c.fillStyle='#eba466';c.fill()}}else{oval(3,-r,4.8,1.8,'#92a596',-.55);for(let i=0;i<8;i++){let a=rand()*TAU;oval(Math.cos(a)*r*.7,Math.sin(a)*r*.67,.55,.55,'#ffeac999')}}c.restore()}
 function stocking(x,y,s,color){c.save();c.translate(x,y);c.rotate(.22);c.scale(s,s);path('M-8 0H8V19Q7 27 -3 29L-16 28Q-24 21 -16 17L-8 15Z',color);for(let j=0;j<3;j++)path('M-7 '+(3+j*4)+' l3 2 3 -2 3 2 3 -2',null,'#f5e9d9',1.2);path('M-10 -4Q0 -7 10 -4V3Q0 5 -10 3Z','#fff5e7');c.restore()}
